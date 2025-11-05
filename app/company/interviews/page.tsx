@@ -7,8 +7,11 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Search, Users, FileText, Calendar, Eye, MessageSquare, ChevronDown, ChevronUp } from "lucide-react"
+import { Search, Users, FileText, Calendar, Eye, MessageSquare, ChevronDown, ChevronUp, BarChart3 } from "lucide-react"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
 
 // Sample interviews data
 const interviews = [
@@ -290,11 +293,25 @@ const getCandidateStatusColor = (status: string) => {
   }
 }
 
+const getInitials = (name: string) => {
+  const parts = name.split(" ")
+  if (parts.length >= 2) {
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase()
+  }
+  return name.substring(0, 2).toUpperCase()
+}
+
 export default function InterviewManagementPage() {
   const [searchTerm, setSearchTerm] = useState("")
   const [statusFilter, setStatusFilter] = useState("all")
   const [jobFilter, setJobFilter] = useState("all")
   const [expandedInterviews, setExpandedInterviews] = useState<number[]>([])
+  const [showReportModal, setShowReportModal] = useState(false)
+  const [selectedInterview, setSelectedInterview] = useState<(typeof interviews)[0] | null>(null)
+  const [selectedCell, setSelectedCell] = useState<{ evaluatorId: number; candidateId: number } | null>(null)
+  const [evaluationScores, setEvaluationScores] = useState<Record<string, { score: number; feedback: string }>>({})
+  const [candidateFilter, setCandidateFilter] = useState("")
+  const [evaluatorFilter, setEvaluatorFilter] = useState("")
 
   const filteredInterviews = interviews.filter((interview) => {
     const matchesSearch =
@@ -311,6 +328,42 @@ export default function InterviewManagementPage() {
       prev.includes(interviewId) ? prev.filter((id) => id !== interviewId) : [...prev, interviewId],
     )
   }
+
+  const handleOpenReport = (interview: (typeof interviews)[0]) => {
+    setSelectedInterview(interview)
+    setShowReportModal(true)
+  }
+
+  const handleCellClick = (evaluatorId: number, candidateId: number) => {
+    setSelectedCell({ evaluatorId, candidateId })
+  }
+
+  const handleCloseEvaluation = () => {
+    setSelectedCell(null)
+  }
+
+  const getCellScore = (interviewId: number, evaluatorId: number, candidateId: number) => {
+    const key = `${interviewId}-${evaluatorId}-${candidateId}`
+    return evaluationScores[key]?.score || (Math.random() * 2 + 3).toFixed(1) // Random score between 3.0-5.0 for demo
+  }
+
+  const getScoreColor = (score: number | string) => {
+    const numScore = typeof score === "string" ? Number.parseFloat(score) : score
+    if (numScore >= 4.5) return "bg-green-100 text-green-800 border-green-300"
+    if (numScore >= 4.0) return "bg-blue-100 text-blue-800 border-blue-300"
+    if (numScore >= 3.5) return "bg-yellow-100 text-yellow-800 border-yellow-300"
+    return "bg-red-100 text-red-800 border-red-300"
+  }
+
+  const filteredCandidates =
+    selectedInterview?.candidates.filter((candidate) =>
+      candidate.name.toLowerCase().includes(candidateFilter.toLowerCase()),
+    ) || []
+
+  const filteredEvaluators =
+    selectedInterview?.evaluators.filter((evaluator) =>
+      evaluator.name.toLowerCase().includes(evaluatorFilter.toLowerCase()),
+    ) || []
 
   return (
     <div className="space-y-6">
@@ -395,6 +448,15 @@ export default function InterviewManagementPage() {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleOpenReport(interview)}
+                      className="bg-[#d2f277] hover:bg-[#c2e267] text-[#0a3141] border-[#d2f277]"
+                    >
+                      <BarChart3 className="w-4 h-4 mr-2" />
+                      Report
+                    </Button>
                     <Collapsible>
                       <CollapsibleTrigger asChild>
                         <Button variant="outline" size="sm" onClick={() => toggleExpanded(interview.id)}>
@@ -448,7 +510,7 @@ export default function InterviewManagementPage() {
                                   {evaluator.status}
                                 </Badge>
                               </div>
-                              <Button size="sm" variant="outline" className="w-full">
+                              <Button size="sm" variant="outline" className="w-full bg-transparent">
                                 <FileText className="w-4 h-4 mr-1" />
                                 Evaluation Form
                               </Button>
@@ -501,7 +563,7 @@ export default function InterviewManagementPage() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="text-green-600 hover:text-green-700 hover:bg-green-50"
+                                  className="text-green-600 hover:text-green-700 hover:bg-green-50 bg-transparent"
                                 >
                                   <Users className="w-4 h-4 mr-1" />
                                   Hire Candidate
@@ -509,7 +571,7 @@ export default function InterviewManagementPage() {
                                 <Button
                                   size="sm"
                                   variant="outline"
-                                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  className="text-red-600 hover:text-red-700 hover:bg-red-50 bg-transparent"
                                 >
                                   <MessageSquare className="w-4 h-4 mr-1" />
                                   Reject Candidate
@@ -527,6 +589,307 @@ export default function InterviewManagementPage() {
           ))
         )}
       </div>
+
+      {/* Report Modal with Matrix Interface */}
+      <Dialog open={showReportModal} onOpenChange={setShowReportModal}>
+        <DialogContent className="max-w-7xl max-h-[90vh] overflow-hidden flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <BarChart3 className="w-5 h-5" />
+              Evaluation Report Matrix - {selectedInterview?.name}
+            </DialogTitle>
+          </DialogHeader>
+
+          {selectedInterview && (
+            <div className="flex-1 overflow-auto">
+              <div className="space-y-6">
+                {/* Interview Info */}
+                <div className="grid grid-cols-3 gap-4 p-4 bg-gray-50 rounded-lg">
+                  <div>
+                    <p className="text-sm text-gray-600">Job Title</p>
+                    <p className="font-medium">{selectedInterview.jobTitle}</p>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Status</p>
+                    <Badge className={getStatusColor(selectedInterview.status)}>{selectedInterview.status}</Badge>
+                  </div>
+                  <div>
+                    <p className="text-sm text-gray-600">Date</p>
+                    <p className="font-medium">{selectedInterview.scheduledDate}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      placeholder="Filter candidates..."
+                      value={candidateFilter}
+                      onChange={(e) => setCandidateFilter(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Input
+                      placeholder="Filter evaluators..."
+                      value={evaluatorFilter}
+                      onChange={(e) => setEvaluatorFilter(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+
+                {/* Evaluation Matrix */}
+                <div className="border rounded-lg overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse">
+                      <thead>
+                        <tr className="bg-[#0a3141] text-white">
+                          <th className="p-4 text-left font-medium border-r border-[#1a4a5c] sticky left-0 bg-[#0a3141] z-10 min-w-[200px]">
+                            Evaluator / Candidate
+                          </th>
+                          {filteredCandidates.map((candidate) => (
+                            <th
+                              key={candidate.id}
+                              className="p-4 text-center font-medium border-r border-[#1a4a5c] min-w-[150px]"
+                            >
+                              <div className="flex flex-col items-center gap-2">
+                                <Avatar className="w-10 h-10">
+                                  <AvatarImage src={candidate.avatar || "/placeholder.svg"} />
+                                  <AvatarFallback className="bg-[#d2f277] text-[#0a3141] font-semibold">
+                                    {getInitials(candidate.name)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <span className="text-sm">{candidate.name}</span>
+                              </div>
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredEvaluators.map((evaluator, evalIndex) => (
+                          <tr key={evaluator.id} className={evalIndex % 2 === 0 ? "bg-white" : "bg-gray-50"}>
+                            <td className="p-4 border-r border-b border-gray-200 sticky left-0 bg-inherit z-10">
+                              <div className="flex items-center gap-3">
+                                <Avatar className="w-10 h-10">
+                                  <AvatarImage src={evaluator.avatar || "/placeholder.svg"} />
+                                  <AvatarFallback className="bg-[#d2f277] text-[#0a3141] font-semibold">
+                                    {getInitials(evaluator.name)}
+                                  </AvatarFallback>
+                                </Avatar>
+                                <div>
+                                  <p className="font-medium text-sm">{evaluator.name}</p>
+                                  <p className="text-xs text-gray-600">{evaluator.role}</p>
+                                </div>
+                              </div>
+                            </td>
+                            {filteredCandidates.map((candidate) => {
+                              const score = getCellScore(selectedInterview.id, evaluator.id, candidate.id)
+                              return (
+                                <td key={candidate.id} className="p-2 border-r border-b border-gray-200 text-center">
+                                  <button
+                                    onClick={() => handleCellClick(evaluator.id, candidate.id)}
+                                    className={`w-full h-20 rounded-lg border-2 transition-all hover:scale-105 hover:shadow-md ${getScoreColor(score)} flex flex-col items-center justify-center gap-1`}
+                                  >
+                                    <span className="text-2xl font-bold">{score}/5</span>
+                                    <span className="text-xs">Click to view</span>
+                                  </button>
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Summary Statistics */}
+                <div className="grid grid-cols-4 gap-4">
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold text-[#0a3141]">{filteredEvaluators.length}</p>
+                      <p className="text-sm text-gray-600">Evaluators</p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold text-[#0a3141]">{filteredCandidates.length}</p>
+                      <p className="text-sm text-gray-600">Candidates</p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold text-[#0a3141]">
+                        {filteredEvaluators.length * filteredCandidates.length}
+                      </p>
+                      <p className="text-sm text-gray-600">Total Evaluations</p>
+                    </CardContent>
+                  </Card>
+                  <Card>
+                    <CardContent className="p-4 text-center">
+                      <p className="text-2xl font-bold text-green-600">
+                        {filteredCandidates.length > 0 && filteredEvaluators.length > 0
+                          ? (
+                              filteredCandidates.reduce((sum, candidate) => {
+                                const avgScore =
+                                  filteredEvaluators.reduce(
+                                    (evalSum, evaluator) =>
+                                      evalSum +
+                                      Number.parseFloat(
+                                        getCellScore(selectedInterview.id, evaluator.id, candidate.id) as string,
+                                      ),
+                                    0,
+                                  ) / filteredEvaluators.length
+                                return sum + avgScore
+                              }, 0) / filteredCandidates.length
+                            ).toFixed(1)
+                          : "0.0"}
+                        /5
+                      </p>
+                      <p className="text-sm text-gray-600">Avg Score</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={selectedCell !== null} onOpenChange={() => setSelectedCell(null)}>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Evaluation Details (View Only)</DialogTitle>
+          </DialogHeader>
+
+          {selectedCell && selectedInterview && (
+            <div className="space-y-6">
+              {/* Evaluator and Candidate Info */}
+              <div className="grid grid-cols-2 gap-4 p-4 bg-gray-50 rounded-lg">
+                <div>
+                  <p className="text-sm text-gray-600 mb-2">Evaluator</p>
+                  <div className="flex items-center gap-2">
+                    <Avatar className="w-8 h-8">
+                      <AvatarImage
+                        src={
+                          selectedInterview.evaluators.find((e) => e.id === selectedCell.evaluatorId)?.avatar ||
+                          "/placeholder.svg" ||
+                          "/placeholder.svg"
+                        }
+                      />
+                      <AvatarFallback className="bg-[#d2f277] text-[#0a3141] font-semibold">
+                        {getInitials(
+                          selectedInterview.evaluators.find((e) => e.id === selectedCell.evaluatorId)?.name || "",
+                        )}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-medium text-sm">
+                        {selectedInterview.evaluators.find((e) => e.id === selectedCell.evaluatorId)?.name}
+                      </p>
+                      <p className="text-xs text-gray-600">
+                        {selectedInterview.evaluators.find((e) => e.id === selectedCell.evaluatorId)?.role}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <p className="text-sm text-gray-600 mb-2">Candidate</p>
+                  <div className="flex items-center gap-2">
+                    <Avatar className="w-8 h-8">
+                      <AvatarImage
+                        src={
+                          selectedInterview.candidates.find((c) => c.id === selectedCell.candidateId)?.avatar ||
+                          "/placeholder.svg" ||
+                          "/placeholder.svg"
+                        }
+                      />
+                      <AvatarFallback className="bg-[#d2f277] text-[#0a3141] font-semibold">
+                        {getInitials(
+                          selectedInterview.candidates.find((c) => c.id === selectedCell.candidateId)?.name || "",
+                        )}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div>
+                      <p className="font-medium text-sm">
+                        {selectedInterview.candidates.find((c) => c.id === selectedCell.candidateId)?.name}
+                      </p>
+                      <p className="text-xs text-gray-600">
+                        {selectedInterview.candidates.find((c) => c.id === selectedCell.candidateId)?.email}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="score">Final Score (out of 5)</Label>
+                  <Input
+                    id="score"
+                    name="score"
+                    type="text"
+                    value={`${getCellScore(selectedInterview.id, selectedCell.evaluatorId, selectedCell.candidateId)}/5`}
+                    readOnly
+                    disabled
+                    className="mt-2 bg-gray-50"
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="feedback">Detailed Feedback</Label>
+                  <Textarea
+                    id="feedback"
+                    name="feedback"
+                    rows={6}
+                    value={
+                      evaluationScores[
+                        `${selectedInterview.id}-${selectedCell.evaluatorId}-${selectedCell.candidateId}`
+                      ]?.feedback || "No feedback provided yet."
+                    }
+                    readOnly
+                    disabled
+                    className="mt-2 bg-gray-50"
+                  />
+                </div>
+
+                {/* Evaluation Metrics */}
+                <div className="border rounded-lg p-4 bg-gray-50">
+                  <h4 className="font-medium mb-3">Evaluation Metrics</h4>
+                  <div className="space-y-3">
+                    {selectedInterview.evaluationForms
+                      .find(
+                        (form) =>
+                          form.evaluatorName ===
+                          selectedInterview.evaluators.find((e) => e.id === selectedCell.evaluatorId)?.name,
+                      )
+                      ?.metrics.map((metric, index) => (
+                        <div key={index} className="flex items-center justify-between">
+                          <span className="text-sm text-gray-700">{metric}</span>
+                          <Input
+                            type="text"
+                            value={`${(Math.random() * 2 + 3).toFixed(1)}/5`}
+                            readOnly
+                            disabled
+                            className="w-24 h-8 text-sm bg-white"
+                          />
+                        </div>
+                      ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-3 justify-end pt-4">
+                  <Button type="button" onClick={handleCloseEvaluation} className="bg-[#0a3141] hover:bg-[#0a3141]/90">
+                    Close
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

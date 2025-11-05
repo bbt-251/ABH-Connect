@@ -8,10 +8,45 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Progress } from "@/components/ui/progress"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Upload, Building2, Shield, Settings } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Upload, Building2, Shield, Settings, Package, Crown, Check, Calendar, Briefcase, Star } from "lucide-react"
+
+interface PackageOption {
+  id: string
+  name: string
+  cost: number
+  jobPostCount: number
+  featuresInTrending: boolean
+  associateExpiration: boolean
+  expirationDays?: number
+  features: string[]
+  popular?: boolean
+}
+
+interface SubscriptionHistory {
+  id: string
+  packageName: string
+  action: "Subscribe" | "Upgrade" | "Downgrade" | "Cancel"
+  date: string
+  amount: number
+  status: "Active" | "Expired" | "Cancelled"
+  duration: string
+}
 
 export default function CompanyProfilePage() {
   const [activeTab, setActiveTab] = useState("company-info")
+  const [currentPackage, setCurrentPackage] = useState("PKG002") // Professional Plan
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
+  const [selectedPackage, setSelectedPackage] = useState<PackageOption | null>(null)
   const [formData, setFormData] = useState({
     companyName: "",
     companyType: "",
@@ -26,6 +61,112 @@ export default function CompanyProfilePage() {
     companyLogo: null,
   })
 
+  const packages: PackageOption[] = [
+    {
+      id: "PKG001",
+      name: "Basic Plan",
+      cost: 29.99,
+      jobPostCount: 5,
+      featuresInTrending: false,
+      associateExpiration: true,
+      expirationDays: 30,
+      features: ["5 Job Posts per month", "Basic applicant filtering", "Email support", "30-day job expiration"],
+    },
+    {
+      id: "PKG002",
+      name: "Professional Plan",
+      cost: 79.99,
+      jobPostCount: 15,
+      featuresInTrending: true,
+      associateExpiration: true,
+      expirationDays: 60,
+      features: [
+        "15 Job Posts per month",
+        "Featured in trending jobs",
+        "Advanced applicant filtering",
+        "Priority support",
+        "60-day job expiration",
+        "Analytics dashboard",
+      ],
+      popular: true,
+    },
+    {
+      id: "PKG003",
+      name: "Enterprise Plan",
+      cost: 199.99,
+      jobPostCount: 50,
+      featuresInTrending: true,
+      associateExpiration: false,
+      features: [
+        "50 Job Posts per month",
+        "Featured in trending jobs",
+        "Advanced applicant filtering",
+        "Dedicated account manager",
+        "No job expiration",
+        "Full analytics suite",
+        "Custom branding",
+        "API access",
+      ],
+    },
+    {
+      id: "PKG005",
+      name: "Premium Plan",
+      cost: 149.99,
+      jobPostCount: 30,
+      featuresInTrending: true,
+      associateExpiration: true,
+      expirationDays: 90,
+      features: [
+        "30 Job Posts per month",
+        "Featured in trending jobs",
+        "Advanced applicant filtering",
+        "Priority support",
+        "90-day job expiration",
+        "Advanced analytics",
+        "Bulk actions",
+      ],
+    },
+  ]
+
+  const subscriptionHistory: SubscriptionHistory[] = [
+    {
+      id: "SUB001",
+      packageName: "Professional Plan",
+      action: "Subscribe",
+      date: "2024-01-15",
+      amount: 79.99,
+      status: "Active",
+      duration: "Monthly",
+    },
+    {
+      id: "SUB002",
+      packageName: "Basic Plan",
+      action: "Upgrade",
+      date: "2023-12-01",
+      amount: 29.99,
+      status: "Expired",
+      duration: "Monthly",
+    },
+    {
+      id: "SUB003",
+      packageName: "Basic Plan",
+      action: "Subscribe",
+      date: "2023-10-15",
+      amount: 29.99,
+      status: "Expired",
+      duration: "Monthly",
+    },
+    {
+      id: "SUB004",
+      packageName: "Premium Plan",
+      action: "Downgrade",
+      date: "2023-11-20",
+      amount: 149.99,
+      status: "Cancelled",
+      duration: "Monthly",
+    },
+  ]
+
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }))
   }
@@ -38,6 +179,45 @@ export default function CompanyProfilePage() {
     const fields = Object.values(formData)
     const filledFields = fields.filter((field) => field !== "" && field !== null).length
     return Math.round((filledFields / fields.length) * 100)
+  }
+
+  const handlePackageSelect = (pkg: PackageOption) => {
+    setSelectedPackage(pkg)
+    setShowUpgradeModal(true)
+  }
+
+  const handleSubscriptionChange = () => {
+    if (selectedPackage) {
+      setCurrentPackage(selectedPackage.id)
+      setShowUpgradeModal(false)
+      setSelectedPackage(null)
+    }
+  }
+
+  const getCurrentPackage = () => {
+    return packages.find((pkg) => pkg.id === currentPackage)
+  }
+
+  const getActionType = (targetPackage: PackageOption) => {
+    const current = getCurrentPackage()
+    if (!current) return "Subscribe"
+
+    if (current.cost < targetPackage.cost) return "Upgrade"
+    if (current.cost > targetPackage.cost) return "Downgrade"
+    return "Switch"
+  }
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "Active":
+        return "bg-green-100 text-green-800"
+      case "Expired":
+        return "bg-gray-100 text-gray-800"
+      case "Cancelled":
+        return "bg-red-100 text-red-800"
+      default:
+        return "bg-gray-100 text-gray-800"
+    }
   }
 
   return (
@@ -56,7 +236,7 @@ export default function CompanyProfilePage() {
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="company-info" className="flex items-center gap-2">
             <Building2 className="w-4 h-4" />
             Company Information
@@ -68,6 +248,10 @@ export default function CompanyProfilePage() {
           <TabsTrigger value="business-verification" className="flex items-center gap-2">
             <Shield className="w-4 h-4" />
             Business Verification
+          </TabsTrigger>
+          <TabsTrigger value="package-subscription" className="flex items-center gap-2">
+            <Package className="w-4 h-4" />
+            Package Subscription
           </TabsTrigger>
         </TabsList>
 
@@ -340,7 +524,197 @@ export default function CompanyProfilePage() {
             </CardContent>
           </Card>
         </TabsContent>
+
+        <TabsContent value="package-subscription">
+          <div className="space-y-6">
+            {/* Current Package Status */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Crown className="w-5 h-5 text-yellow-500" />
+                  Current Subscription
+                </CardTitle>
+                <CardDescription>Your active package and usage details</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {getCurrentPackage() && (
+                  <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg border border-blue-200">
+                    <div>
+                      <h3 className="text-lg font-semibold text-blue-900">{getCurrentPackage()?.name}</h3>
+                      <p className="text-blue-700">
+                        ${getCurrentPackage()?.cost}/month • {getCurrentPackage()?.jobPostCount} job posts
+                      </p>
+                      <div className="flex items-center gap-4 mt-2 text-sm text-blue-600">
+                        <span className="flex items-center gap-1">
+                          <Briefcase className="w-4 h-4" />
+                          12 of {getCurrentPackage()?.jobPostCount} posts used
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <Calendar className="w-4 h-4" />
+                          Renews Feb 15, 2024
+                        </span>
+                      </div>
+                    </div>
+                    <Badge className="bg-green-100 text-green-800">Active</Badge>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Available Packages */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Available Packages</CardTitle>
+                <CardDescription>Choose the perfect plan for your hiring needs</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  {packages.map((pkg) => (
+                    <div
+                      key={pkg.id}
+                      className={`relative border rounded-lg p-6 hover:shadow-lg transition-shadow ${
+                        pkg.id === currentPackage
+                          ? "border-blue-500 bg-blue-50"
+                          : "border-gray-200 hover:border-gray-300"
+                      }`}
+                    >
+                      {pkg.popular && (
+                        <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
+                          <Badge className="bg-orange-500 text-white">
+                            <Star className="w-3 h-3 mr-1" />
+                            Most Popular
+                          </Badge>
+                        </div>
+                      )}
+
+                      <div className="text-center mb-4">
+                        <h3 className="text-xl font-semibold">{pkg.name}</h3>
+                        <div className="text-3xl font-bold text-gray-900 mt-2">
+                          ${pkg.cost}
+                          <span className="text-sm font-normal text-gray-500">/month</span>
+                        </div>
+                      </div>
+
+                      <ul className="space-y-2 mb-6">
+                        {pkg.features.map((feature, index) => (
+                          <li key={index} className="flex items-center gap-2 text-sm">
+                            <Check className="w-4 h-4 text-green-500 flex-shrink-0" />
+                            {feature}
+                          </li>
+                        ))}
+                      </ul>
+
+                      {pkg.id === currentPackage ? (
+                        <Button disabled className="w-full">
+                          Current Plan
+                        </Button>
+                      ) : (
+                        <Button
+                          onClick={() => handlePackageSelect(pkg)}
+                          className="w-full"
+                          variant={pkg.popular ? "default" : "outline"}
+                        >
+                          {getActionType(pkg)} to {pkg.name}
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Subscription History */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Subscription History</CardTitle>
+                <CardDescription>Your package subscription and billing history</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Package</TableHead>
+                      <TableHead>Action</TableHead>
+                      <TableHead>Date</TableHead>
+                      <TableHead>Amount</TableHead>
+                      <TableHead>Duration</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {subscriptionHistory.map((history) => (
+                      <TableRow key={history.id}>
+                        <TableCell className="font-medium">{history.packageName}</TableCell>
+                        <TableCell>
+                          <Badge variant="outline">{history.action}</Badge>
+                        </TableCell>
+                        <TableCell>{new Date(history.date).toLocaleDateString()}</TableCell>
+                        <TableCell>${history.amount}</TableCell>
+                        <TableCell>{history.duration}</TableCell>
+                        <TableCell>
+                          <Badge className={getStatusColor(history.status)}>{history.status}</Badge>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
       </Tabs>
+
+      {/* Package Change Confirmation Modal */}
+      <Dialog open={showUpgradeModal} onOpenChange={setShowUpgradeModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{selectedPackage && getActionType(selectedPackage)} Package</DialogTitle>
+            <DialogDescription>
+              {selectedPackage && (
+                <>
+                  You are about to {getActionType(selectedPackage).toLowerCase()} to the{" "}
+                  <strong>{selectedPackage.name}</strong> for ${selectedPackage.cost}/month.
+                </>
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          {selectedPackage && (
+            <div className="space-y-4">
+              <div className="bg-gray-50 p-4 rounded-lg">
+                <h4 className="font-medium mb-2">Package Details:</h4>
+                <ul className="space-y-1 text-sm">
+                  {selectedPackage.features.slice(0, 4).map((feature, index) => (
+                    <li key={index} className="flex items-center gap-2">
+                      <Check className="w-3 h-3 text-green-500" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex items-center justify-between text-sm">
+                <span>Monthly Cost:</span>
+                <span className="font-semibold">${selectedPackage.cost}</span>
+              </div>
+
+              <div className="flex items-center justify-between text-sm">
+                <span>Billing Date:</span>
+                <span>Immediate</span>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setShowUpgradeModal(false)}>
+              Cancel
+            </Button>
+            <Button onClick={handleSubscriptionChange}>
+              Confirm {selectedPackage && getActionType(selectedPackage)}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

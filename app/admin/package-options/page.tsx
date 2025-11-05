@@ -18,7 +18,26 @@ import {
 } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Package, Plus, MoreHorizontal, Edit, Trash2, DollarSign, Calendar, TrendingUp, Briefcase } from "lucide-react"
+import {
+  Package,
+  Plus,
+  MoreHorizontal,
+  Edit,
+  Trash2,
+  DollarSign,
+  Calendar,
+  TrendingUp,
+  Briefcase,
+  Users,
+  Building2,
+} from "lucide-react"
+
+interface PackageMetrics {
+  currentSubscribers: number
+  currentRevenue: number
+  totalSubscribers: number
+  totalRevenue: number
+}
 
 interface PackageOption {
   id: string
@@ -29,6 +48,7 @@ interface PackageOption {
   featuresInTrending: boolean
   associateExpiration: boolean
   expirationDays?: number
+  metrics: PackageMetrics
 }
 
 export default function PackageOptionsPage() {
@@ -42,6 +62,12 @@ export default function PackageOptionsPage() {
       featuresInTrending: false,
       associateExpiration: true,
       expirationDays: 30,
+      metrics: {
+        currentSubscribers: 45,
+        currentRevenue: 1349.55,
+        totalSubscribers: 127,
+        totalRevenue: 3808.73,
+      },
     },
     {
       id: "PKG002",
@@ -52,6 +78,12 @@ export default function PackageOptionsPage() {
       featuresInTrending: true,
       associateExpiration: true,
       expirationDays: 60,
+      metrics: {
+        currentSubscribers: 32,
+        currentRevenue: 2559.68,
+        totalSubscribers: 89,
+        totalRevenue: 7119.11,
+      },
     },
     {
       id: "PKG003",
@@ -61,6 +93,12 @@ export default function PackageOptionsPage() {
       jobPostCount: 50,
       featuresInTrending: true,
       associateExpiration: false,
+      metrics: {
+        currentSubscribers: 18,
+        currentRevenue: 3599.82,
+        totalSubscribers: 34,
+        totalRevenue: 6799.66,
+      },
     },
     {
       id: "PKG004",
@@ -71,6 +109,12 @@ export default function PackageOptionsPage() {
       featuresInTrending: true,
       associateExpiration: true,
       expirationDays: 45,
+      metrics: {
+        currentSubscribers: 0,
+        currentRevenue: 0,
+        totalSubscribers: 23,
+        totalRevenue: 1149.77,
+      },
     },
     {
       id: "PKG005",
@@ -81,6 +125,12 @@ export default function PackageOptionsPage() {
       featuresInTrending: true,
       associateExpiration: true,
       expirationDays: 90,
+      metrics: {
+        currentSubscribers: 12,
+        currentRevenue: 1799.88,
+        totalSubscribers: 28,
+        totalRevenue: 4199.72,
+      },
     },
   ])
 
@@ -114,6 +164,12 @@ export default function PackageOptionsPage() {
       id: `PKG${String(packages.length + 1).padStart(3, "0")}`,
       ...formData,
       expirationDays: formData.associateExpiration ? formData.expirationDays : undefined,
+      metrics: {
+        currentSubscribers: 0,
+        currentRevenue: 0,
+        totalSubscribers: 0,
+        totalRevenue: 0,
+      },
     }
     setPackages([...packages, newPackage])
     setShowCreateModal(false)
@@ -160,6 +216,12 @@ export default function PackageOptionsPage() {
     setPackages(packages.map((pkg) => (pkg.id === id ? { ...pkg, isActive: !pkg.isActive } : pkg)))
   }
 
+  // Calculate overall statistics
+  const totalCurrentSubscribers = packages.reduce((sum, pkg) => sum + pkg.metrics.currentSubscribers, 0)
+  const totalCurrentRevenue = packages.reduce((sum, pkg) => sum + pkg.metrics.currentRevenue, 0)
+  const totalAllTimeSubscribers = packages.reduce((sum, pkg) => sum + pkg.metrics.totalSubscribers, 0)
+  const totalAllTimeRevenue = packages.reduce((sum, pkg) => sum + pkg.metrics.totalRevenue, 0)
+
   const stats = [
     {
       title: "Total Packages",
@@ -176,18 +238,32 @@ export default function PackageOptionsPage() {
       bgColor: "bg-green-100",
     },
     {
-      title: "Average Cost",
-      value: `$${(packages.reduce((sum, pkg) => sum + pkg.cost, 0) / packages.length).toFixed(0)}`,
-      icon: DollarSign,
+      title: "Current Subscribers",
+      value: totalCurrentSubscribers.toString(),
+      icon: Users,
       color: "text-purple-600",
       bgColor: "bg-purple-100",
     },
     {
-      title: "Total Job Posts",
-      value: packages.reduce((sum, pkg) => sum + pkg.jobPostCount, 0).toString(),
-      icon: Briefcase,
+      title: "Monthly Revenue",
+      value: `$${totalCurrentRevenue.toLocaleString()}`,
+      icon: DollarSign,
       color: "text-orange-600",
       bgColor: "bg-orange-100",
+    },
+    {
+      title: "All-Time Subscribers",
+      value: totalAllTimeSubscribers.toString(),
+      icon: Building2,
+      color: "text-cyan-600",
+      bgColor: "bg-cyan-100",
+    },
+    {
+      title: "Total Revenue",
+      value: `$${totalAllTimeRevenue.toLocaleString()}`,
+      icon: DollarSign,
+      color: "text-pink-600",
+      bgColor: "bg-pink-100",
     },
   ]
 
@@ -285,7 +361,7 @@ export default function PackageOptionsPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-6 mb-8">
           {stats.map((stat) => {
             const Icon = stat.icon
             return (
@@ -310,7 +386,7 @@ export default function PackageOptionsPage() {
             <div className="flex justify-between items-center">
               <div>
                 <CardTitle>Package Management</CardTitle>
-                <CardDescription>Create and manage subscription packages</CardDescription>
+                <CardDescription>Create and manage subscription packages with detailed metrics</CardDescription>
               </div>
               <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
                 <DialogTrigger asChild>
@@ -338,86 +414,118 @@ export default function PackageOptionsPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Package Name</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Cost</TableHead>
-                  <TableHead>Job Posts</TableHead>
-                  <TableHead>Trending</TableHead>
-                  <TableHead>Expiration</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {packages.map((pkg) => (
-                  <TableRow key={pkg.id}>
-                    <TableCell className="font-medium">
-                      <div>
-                        <div className="font-semibold">{pkg.name}</div>
-                        <div className="text-sm text-gray-500">{pkg.id}</div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={pkg.isActive ? "default" : "secondary"}
-                        className={pkg.isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
-                      >
-                        {pkg.isActive ? "Active" : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-semibold">${pkg.cost}</div>
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex items-center">
-                        <Briefcase className="h-4 w-4 mr-1 text-gray-400" />
-                        {pkg.jobPostCount}
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={pkg.featuresInTrending ? "default" : "outline"}>
-                        {pkg.featuresInTrending ? "Yes" : "No"}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {pkg.associateExpiration ? (
-                        <div className="flex items-center">
-                          <Calendar className="h-4 w-4 mr-1 text-gray-400" />
-                          {pkg.expirationDays} days
-                        </div>
-                      ) : (
-                        <Badge variant="outline">No Expiration</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" className="h-8 w-8 p-0">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEdit(pkg)}>
-                            <Edit className="h-4 w-4 mr-2" />
-                            Edit
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => toggleStatus(pkg.id)}>
-                            <TrendingUp className="h-4 w-4 mr-2" />
-                            {pkg.isActive ? "Deactivate" : "Activate"}
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDelete(pkg.id)} className="text-red-600">
-                            <Trash2 className="h-4 w-4 mr-2" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Package Details</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Pricing</TableHead>
+                    <TableHead>Features</TableHead>
+                    <TableHead>Current Metrics</TableHead>
+                    <TableHead>All-Time Metrics</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {packages.map((pkg) => (
+                    <TableRow key={pkg.id}>
+                      <TableCell className="font-medium">
+                        <div>
+                          <div className="font-semibold">{pkg.name}</div>
+                          <div className="text-sm text-gray-500">{pkg.id}</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={pkg.isActive ? "default" : "secondary"}
+                          className={pkg.isActive ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-800"}
+                        >
+                          {pkg.isActive ? "Active" : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div>
+                          <div className="font-semibold">${pkg.cost}</div>
+                          <div className="text-sm text-gray-500 flex items-center">
+                            <Briefcase className="h-3 w-3 mr-1" />
+                            {pkg.jobPostCount} posts
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <Badge variant={pkg.featuresInTrending ? "default" : "outline"} className="text-xs">
+                            {pkg.featuresInTrending ? "Trending" : "No Trending"}
+                          </Badge>
+                          {pkg.associateExpiration ? (
+                            <div className="flex items-center text-xs text-gray-500">
+                              <Calendar className="h-3 w-3 mr-1" />
+                              {pkg.expirationDays} days
+                            </div>
+                          ) : (
+                            <Badge variant="outline" className="text-xs">
+                              No Expiration
+                            </Badge>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center text-sm">
+                            <Users className="h-3 w-3 mr-1 text-blue-500" />
+                            <span className="font-medium">{pkg.metrics.currentSubscribers}</span>
+                            <span className="text-gray-500 ml-1">subscribers</span>
+                          </div>
+                          <div className="flex items-center text-sm">
+                            <DollarSign className="h-3 w-3 mr-1 text-green-500" />
+                            <span className="font-medium">${pkg.metrics.currentRevenue.toLocaleString()}</span>
+                            <span className="text-gray-500 ml-1">revenue</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="flex items-center text-sm">
+                            <Building2 className="h-3 w-3 mr-1 text-purple-500" />
+                            <span className="font-medium">{pkg.metrics.totalSubscribers}</span>
+                            <span className="text-gray-500 ml-1">total</span>
+                          </div>
+                          <div className="flex items-center text-sm">
+                            <DollarSign className="h-3 w-3 mr-1 text-orange-500" />
+                            <span className="font-medium">${pkg.metrics.totalRevenue.toLocaleString()}</span>
+                            <span className="text-gray-500 ml-1">lifetime</span>
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" className="h-8 w-8 p-0">
+                              <MoreHorizontal className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleEdit(pkg)}>
+                              <Edit className="h-4 w-4 mr-2" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => toggleStatus(pkg.id)}>
+                              <TrendingUp className="h-4 w-4 mr-2" />
+                              {pkg.isActive ? "Deactivate" : "Activate"}
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDelete(pkg.id)} className="text-red-600">
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           </CardContent>
         </Card>
 
